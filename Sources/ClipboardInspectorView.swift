@@ -221,8 +221,17 @@ struct ClipboardInspectorView: View {
 
     private func copyTypeContent(_ detail: PasteboardTypeDetail) {
         let pb = NSPasteboard.general
+        // Read full data before clearing, since clearing destroys the current contents
+        let fullText: String
+        if let item = pb.pasteboardItems?.first,
+           let data = item.data(forType: detail.type),
+           let text = String(data: data, encoding: .utf8) {
+            fullText = text
+        } else {
+            fullText = detail.preview
+        }
         pb.clearContents()
-        pb.setString(detail.preview, forType: .string)
+        pb.setString(fullText, forType: .string)
     }
 
     private func saveToFile(_ detail: PasteboardTypeDetail) {
@@ -234,7 +243,14 @@ struct ClipboardInspectorView: View {
         guard panel.runModal() == .OK, let url = panel.url else { return }
 
         do {
-            try detail.preview.write(to: url, atomically: true, encoding: .utf8)
+            // Read full data from the pasteboard instead of using the truncated preview
+            if let item = NSPasteboard.general.pasteboardItems?.first,
+               let data = item.data(forType: detail.type),
+               let fullText = String(data: data, encoding: .utf8) {
+                try fullText.write(to: url, atomically: true, encoding: .utf8)
+            } else {
+                try detail.preview.write(to: url, atomically: true, encoding: .utf8)
+            }
         } catch {
             let alert = NSAlert(error: error)
             alert.runModal()
