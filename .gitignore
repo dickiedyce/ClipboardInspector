@@ -1,0 +1,18 @@
+# Build artifacts
+.build/
+ClipboardInspector.app/
+
+# Generated icon intermediates
+icon.iconset/
+
+# Local config (contains signing identity)
+.build.env
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+
+# Icon generator (not needed at runtime)
+generate_icon.py
