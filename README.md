@@ -15,7 +15,10 @@ A lightweight macOS menu bar app that shows exactly what's on your clipboard. In
 ## Requirements
 
 - macOS 13.0+
-- Swift 5.9+
+- Swift 6.0+ (Swift 6 language mode)
+
+Uses the [HouseStyle](https://github.com/dickiedyce/HouseStyle) design system for
+the settings surface and About box.
 
 ## Build
 

@@ -1,4 +1,4 @@
-import Cocoa
+import AppKit
 import UniformTypeIdentifiers
 
 struct PasteboardItemInfo: Identifiable {
@@ -18,7 +18,11 @@ struct PasteboardTypeDetail: Identifiable {
     let isText: Bool
 }
 
-class ClipboardManager: ObservableObject {
+/// Reads and describes the general pasteboard. `@MainActor` because it is
+/// shared with the SwiftUI views (`@Published` state) and `NSPasteboard` is
+/// main-thread AppKit; this makes it safe under Swift 6 concurrency.
+@MainActor
+final class ClipboardManager: ObservableObject {
     @Published var items: [PasteboardItemInfo] = []
     @Published var changeCount: Int = 0
 
@@ -37,7 +41,7 @@ class ClipboardManager: ObservableObject {
                 let dataSize = data?.count ?? 0
 
                 let preview = makePreview(data: data, type: type)
-                let rawBytes = makeHexDump(data: data, maxBytes: 256)
+                let rawBytes = makeHexDump(data: data)
 
                 let utType = UTType(type.rawValue)
 
@@ -48,12 +52,7 @@ class ClipboardManager: ObservableObject {
                     displayName = type.rawValue
                 }
 
-                let isText: Bool
-                if let d = data, let _ = String(data: d, encoding: .utf8) {
-                    isText = true
-                } else {
-                    isText = false
-                }
+                let isText = (data.flatMap { String(data: $0, encoding: .utf8) }) != nil
 
                 return PasteboardTypeDetail(
                     type: type,
@@ -74,8 +73,7 @@ class ClipboardManager: ObservableObject {
         guard let data = data else { return "(no data)" }
 
         if let str = String(data: data, encoding: .utf8), !str.isEmpty {
-            let trimmed = str.prefix(2000)
-            return String(trimmed)
+            return String(str.prefix(maxPreviewBytes))
         }
 
         if isPlistData(data) {
@@ -117,15 +115,16 @@ class ClipboardManager: ObservableObject {
                 fromPropertyList: obj, format: .xml, options: 0
             )
             if let str = String(data: prettyData, encoding: .utf8) {
-                return String(str.prefix(2000))
+                return String(str.prefix(maxPreviewBytes))
             }
         } catch {}
         return "[Plist: \(data.count) bytes]"
     }
 
-    private func makeHexDump(data: Data?, maxBytes: Int) -> String {
+    private func makeHexDump(data: Data?) -> String {
         guard let data = data, !data.isEmpty else { return "" }
 
+        let maxBytes = maxPreviewBytes
         let slice = data.prefix(maxBytes)
         var lines: [String] = []
 
@@ -151,5 +150,9 @@ class ClipboardManager: ObservableObject {
         }
 
         return lines.joined(separator: "\n")
+    }
+
+    private var maxPreviewBytes: Int {
+        AppSettings.shared.maxPreviewBytes
     }
 }

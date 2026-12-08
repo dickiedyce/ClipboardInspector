@@ -1,0 +1,15 @@
+{
+  "originHash" : "b80ce3ffab5b15dabc72994236e1c4d6c1a2326ebadef1a4807b8f4db576d518",
+  "pins" : [
+    {
+      "identity" : "housestyle",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/dickiedyce/HouseStyle",
+      "state" : {
+        "revision" : "e650f68439d5d0c40946fd27b2aa11548aff2cff",
+        "version" : "0.2.2"
+      }
+    }
+  ],
+  "version" : 3
+}

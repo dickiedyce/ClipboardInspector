@@ -1,21 +1,24 @@
-import Cocoa
+import AppKit
 import SwiftUI
+import HouseStyle
 
 @main
 struct ClipboardInspectorApp {
-    static func main() {
+    @MainActor static func main() {
         let app = NSApplication.shared
-        let delegate = AppDelegate()
+        let delegate = AppDelegate.shared
         app.delegate = delegate
         app.setActivationPolicy(.accessory)
         app.run()
     }
 }
 
-class AppDelegate: NSObject, NSApplicationDelegate {
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    static let shared = AppDelegate()
+
     private var statusItem: NSStatusItem!
     private var popover: NSPopover!
-    private var eventMonitor: Any?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)

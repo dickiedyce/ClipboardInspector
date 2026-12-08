@@ -1,7 +1,9 @@
 import SwiftUI
+import HouseStyle
 
 struct ClipboardInspectorView: View {
     @StateObject private var manager = ClipboardManager()
+    @ObservedObject private var settings = AppSettings.shared
     @State private var expandedTypes: Set<UUID> = []
     @State private var showHex: Set<UUID> = []
     @State private var searchText = ""
@@ -15,9 +17,17 @@ struct ClipboardInspectorView: View {
             } else {
                 itemsList
             }
+            Divider()
+            footer
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { manager.refresh() }
+        .onReceive(Timer.publish(every: settings.refreshInterval, on: .main, in: .common).autoconnect()) { _ in
+            guard settings.autoRefresh else { return }
+            if manager.changeCount != NSPasteboard.general.changeCount {
+                manager.refresh()
+            }
+        }
     }
 
     // MARK: - Header
@@ -25,12 +35,12 @@ struct ClipboardInspectorView: View {
     private var header: some View {
         HStack {
             Text("Clipboard Inspector")
-                .font(.headline)
+                .font(HouseStyle.titleFont)
 
             Spacer()
 
             Text("Change #\(manager.changeCount)")
-                .font(.caption)
+                .font(HouseStyle.captionFont)
                 .foregroundStyle(.secondary)
 
             Button(action: {
@@ -42,16 +52,8 @@ struct ClipboardInspectorView: View {
             }
             .buttonStyle(.borderless)
             .help("Refresh")
-
-            Button(action: {
-                NSApp.terminate(nil)
-            }) {
-                Image(systemName: "xmark.circle")
-            }
-            .buttonStyle(.borderless)
-            .help("Quit")
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, HouseStyle.panePadding)
         .padding(.vertical, 8)
     }
 
@@ -64,6 +66,7 @@ struct ClipboardInspectorView: View {
                 .font(.system(size: 40))
                 .foregroundStyle(.secondary)
             Text("Clipboard is empty")
+                .font(HouseStyle.captionFont)
                 .foregroundStyle(.secondary)
             Spacer()
         }
@@ -87,22 +90,22 @@ struct ClipboardInspectorView: View {
     private func itemSection(_ item: PasteboardItemInfo) -> some View {
         if manager.items.count > 1 {
             Text("Item \(item.index + 1)")
-                .font(.subheadline.bold())
+                .font(HouseStyle.rowLabelFont)
                 .foregroundStyle(.secondary)
-                .padding(.horizontal, 12)
+                .padding(.horizontal, HouseStyle.panePadding)
                 .padding(.top, 8)
                 .padding(.bottom, 4)
         }
 
         Text("\(item.types.count) type\(item.types.count == 1 ? "" : "s") available")
-            .font(.caption)
+            .font(HouseStyle.captionFont)
             .foregroundStyle(.tertiary)
-            .padding(.horizontal, 12)
+            .padding(.horizontal, HouseStyle.panePadding)
             .padding(.bottom, 4)
 
         ForEach(item.types) { detail in
             typeRow(detail)
-            Divider().padding(.leading, 12)
+            Divider().padding(.leading, HouseStyle.panePadding)
         }
     }
 
@@ -125,19 +128,19 @@ struct ClipboardInspectorView: View {
             }) {
                 HStack(spacing: 6) {
                     Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                        .font(.caption2)
+                        .font(HouseStyle.captionFont)
                         .foregroundStyle(.secondary)
                         .frame(width: 10)
 
-                    VStack(alignment: .leading, spacing: 1) {
+                    VStack(alignment: .leading, spacing: HouseStyle.titleSubtitleSpacing) {
                         Text(detail.type.rawValue)
-                            .font(.system(.caption, design: .monospaced))
+                            .font(.system(size: 12, design: .monospaced))
                             .foregroundStyle(.primary)
                             .lineLimit(1)
 
                         if detail.displayName != detail.type.rawValue {
                             Text(detail.displayName)
-                                .font(.caption2)
+                                .font(HouseStyle.captionFont)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                         }
@@ -146,13 +149,13 @@ struct ClipboardInspectorView: View {
                     Spacer()
 
                     Text(formatSize(detail.dataSize))
-                        .font(.caption)
+                        .font(HouseStyle.captionFont)
                         .foregroundStyle(.tertiary)
 
                     if detail.isText {
                         Button(action: { saveToFile(detail) }) {
                             Image(systemName: "square.and.arrow.down")
-                                .font(.caption)
+                                .font(HouseStyle.captionFont)
                         }
                         .buttonStyle(.borderless)
                         .help("Save to file")
@@ -160,12 +163,12 @@ struct ClipboardInspectorView: View {
 
                     Button(action: { copyTypeContent(detail) }) {
                         Image(systemName: "doc.on.doc")
-                            .font(.caption)
+                            .font(HouseStyle.captionFont)
                     }
                     .buttonStyle(.borderless)
                     .help("Copy this representation")
                 }
-                .padding(.horizontal, 12)
+                .padding(.horizontal, HouseStyle.panePadding)
                 .padding(.vertical, 6)
                 .contentShape(Rectangle())
             }
@@ -195,20 +198,44 @@ struct ClipboardInspectorView: View {
 
                     ScrollView(.horizontal, showsIndicators: true) {
                         Text(isHex ? detail.rawBytes : detail.preview)
-                            .font(.system(.caption, design: .monospaced))
+                            .font(.system(size: 11, design: .monospaced))
                             .textSelection(.enabled)
                             .lineLimit(nil)
                             .padding(8)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .background(Color(nsColor: .controlBackgroundColor))
-                    .cornerRadius(4)
+                    .background(HouseStyle.cardFill)
+                    .cornerRadius(HouseStyle.cornerRadius)
                     .padding(.horizontal, 28)
                     .padding(.bottom, 8)
                     .frame(maxHeight: 200)
                 }
             }
         }
+    }
+
+    // MARK: - Footer
+
+    private var footer: some View {
+        HStack {
+            Button("Settings\u{2026}") {
+                SettingsWindowController.shared.show()
+            }
+            .keyboardShortcut(",", modifiers: .command)
+
+            Button("About Clipboard Inspector") {
+                ClipboardInspectorAbout.show()
+            }
+
+            Spacer()
+
+            Button("Quit") {
+                NSApp.terminate(nil)
+            }
+        }
+        .font(HouseStyle.captionFont)
+        .padding(.horizontal, HouseStyle.panePadding)
+        .padding(.vertical, 8)
     }
 
     // MARK: - Helpers

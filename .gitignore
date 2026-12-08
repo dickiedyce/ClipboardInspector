@@ -2,6 +2,9 @@
 .build/
 ClipboardInspector.app/
 
+# Local devjournal project config (machine-local paths)
+.devjournal.toml
+
 # Generated icon intermediates
 icon.iconset/
 
